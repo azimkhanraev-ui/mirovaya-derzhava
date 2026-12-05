@@ -267,10 +267,10 @@ h2, h3, h4 { margin: .3em 0 .5em; }
 .flash.on { animation: nuke 1.4s ease-out; }
 @keyframes nuke { 0% { opacity: .9; } 100% { opacity: 0; } }
 
-/* ноутбуки: кнопки разделов — только значки (название во всплывающей подсказке), чтобы показатели страны помещались в одну строку */
+/* ноутбуки: подписи кнопок остаются, кнопки компактнее */
 @media (max-width: 1760px) {
-  .tb-menu button span { display: none; }
-  .tb-menu button { padding: 5px 8px; font-size: 16px; }
+  .tb-menu { gap: 3px; }
+  .tb-menu button { padding: 4px 7px; font-size: 12.5px; gap: 4px; }
 }
 @media (max-width: 1100px) {
   .tb-menu button span { display: none; }
@@ -657,6 +657,14 @@ svg.bic { width: 16px; height: 16px; vertical-align: -3px; }
 .in-net { border-left: 3px solid #c9a13a; }
 .in-dos .kv { font-size: 12.5px; }
 
+/* всё, что под верхней полосой, сдвигается по её настоящей высоте (--tb-h ставит ui11.js) */
+.feed { top: calc(var(--tb-h, 54px) + 6px); }
+@media (min-width: 701px) { body:not(.mobile) .side { top: calc(var(--tb-h, 54px) + 4px); } }
+.toasts { top: calc(var(--tb-h, 54px) + 10px); }
+/* горячие точки (crisis.js) */
+.cr-box .chip { margin: 2px 4px 2px 0; }
+.cr-news { font-size: 12.5px; padding: 3px 0; border-top: 1px solid var(--line); }
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0f14">
@@ -795,7 +803,7 @@ const AUTH_CONFIG = {
    • браузерная версия — предлагает обновить страницу.
    В сетевой игре все участники должны быть на одной версии (см. net.js). */
 'use strict';
-const GAME_VERSION = '1.7.3';
+const GAME_VERSION = '1.7.4';
 const SITE_URL = 'https://azimkhanraev-ui.github.io/mirovaya-derzhava/';
 const SETUP_URL = 'https://github.com/azimkhanraev-ui/mirovaya-derzhava/releases/latest/download/MirovayaDerzhava-Setup.exe';
 
@@ -1401,9 +1409,46 @@ const PERIODS = {
       { id: 'USA', name: 'США', color: '#5b84c4', gov: 'democracy', aggr: 0.25, econ: 'market', nukes: 40, tech: { inf: 5, arm: 5, art: 4, air: 6, navy: 6, econ: 5, ind: 5 },
         core: ['United States of America'], col: ['Puerto Rico'], cap: 'United States of America:Вашингтон',
         army: { inf: 1300000, arm: 6000, art: 3500, air: 3000 }, navy: { dd: 70, cl: 22, ss: 68, cv: 11, tr: 31 } },
-      { id: 'RUS', name: 'Россия', color: '#3f8f4f', gov: 'authoritarian', aggr: 0.45, nukes: 45, tech: { inf: 4, arm: 4, art: 5, air: 4, navy: 4, econ: 3, ind: 4 },
+      { id: 'RUS', name: 'Россия', color: '#3f8f4f', gov: 'authoritarian', aggr: 0.45, nukes: 45, wealth: 2.8, tech: { inf: 4, arm: 4, art: 5, air: 4, navy: 4, econ: 3, ind: 4 },
         core: ['Russia'], cap: 'Russia:Москва',
-        forts: { 'Ukraine:Мелитополь': 5, 'Ukraine:Крым': 4, 'Ukraine:Донецк': 4, 'Ukraine:Луганск': 3, 'Russia:Белгород': 2, 'Russia:Курск': 2 }, army: { inf: 1100000, arm: 8000, art: 9000, air: 1500 }, navy: { dd: 12, cl: 10, bb: 1, ss: 58, cv: 1, tr: 20 } },
+        forts: { 'Ukraine:Мелитополь': 5, 'Ukraine:Крым': 4, 'Ukraine:Донецк': 4, 'Ukraine:Луганск': 3, 'Russia:Белгород': 2, 'Russia:Курск': 2, 'Russia:Брянск': 1, 'Russia:Калининград': 2 },
+        army: { inf: 1500000, arm: 8500, art: 9500, air: 1600 }, navy: { dd: 12, cl: 10, bb: 1, ss: 58, cv: 1, tr: 20 },
+        // военные округа: гарнизоны вдали от фронта
+        garrison: { 'Russia:Санкт-Петербург': 0.06, 'Russia:Калининград': 0.04, 'Russia:Ростов-на-Дону': 0.05, 'Ukraine:Крым': 0.05, 'Russia:Екатеринбург': 0.03,
+          'Russia:Новосибирск': 0.03, 'Russia:Хабаровск': 0.04, 'Russia:Владивосток': 0.03, 'Russia:Мурманск': 0.02, 'Russia:Псков': 0.02 },
+        // промышленность: ВПК Урала и Поволжья, верфи, Сибирь, нефть и газ
+        blds: {
+          '*': { factory: 1, farm: 1 },
+          'Russia:Москва': { factory: 4, power: 2, bank: 2, stock: 1, lab: 2, univ: 3, hospital: 1, housing: 1 },
+          'Russia:Санкт-Петербург': { factory: 3, steel: 1, power: 2, shipyard: 3, port: 2, univ: 2, tankf: 1, arsenal: 1, airf: 1, rail: 2, bank: 1, barracks: 1, aa: 1 },
+          'Russia:Екатеринбург': { factory: 3, steel: 3, power: 1, arsenal: 2, tankf: 2, rail: 2, univ: 1, barracks: 1 },
+          'Russia:Челябинск': { factory: 2, steel: 3, power: 1, tankf: 2, arsenal: 1 },
+          'Russia:Нижний Новгород': { factory: 3, power: 1, arsenal: 1, airf: 1, tankf: 1, univ: 1 },
+          'Russia:Казань': { factory: 2, power: 1, airf: 2, univ: 1 },
+          'Russia:Самара': { factory: 2, power: 1, airf: 1 },
+          'Russia:Уфа': { factory: 2, power: 1 },
+          'Russia:Пермь': { factory: 2, power: 1, arsenal: 1 },
+          'Russia:Ижевск': { factory: 1, arsenal: 3 },
+          'Russia:Волгоград': { factory: 2, steel: 1, power: 1 },
+          'Russia:Саратов': { factory: 1, power: 1, airf: 1 },
+          'Russia:Воронеж': { factory: 2, power: 1, airf: 1 },
+          'Russia:Ростов-на-Дону': { factory: 2, airf: 1, barracks: 1 },
+          'Russia:Краснодар': { factory: 1, farm: 3, port: 2 },
+          'Russia:Новосибирск': { factory: 2, airf: 2, univ: 2, rail: 2, lab: 1, barracks: 1, silo: 1 },
+          'Russia:Омск': { factory: 1, tankf: 1, oilwell: 1 },
+          'Russia:Красноярск': { factory: 1, steel: 2, power: 2, mine: 2 },
+          'Russia:Кемерово': { factory: 1, steel: 2, mine: 3 },
+          'Russia:Иркутск': { factory: 1, airf: 1, power: 2 },
+          'Russia:Норильск': { mine: 3, steel: 1 },
+          'Russia:Комсомольск-на-Амуре': { factory: 1, airf: 2, shipyard: 1 },
+          'Russia:Хабаровск': { factory: 1, barracks: 1, rail: 1 },
+          'Russia:Владивосток': { factory: 1, shipyard: 2, port: 2 },
+          'Russia:Мурманск': { shipyard: 2, port: 1 },
+          'Russia:Архангельск': { shipyard: 2, port: 1, silo: 1 },
+          'Russia:Калининград': { shipyard: 1, port: 1, aa: 1 },
+          'Russia:Сургут': { oilwell: 4 }, 'Russia:Новый Уренгой': { oilwell: 3 }, 'Russia:Ханты-Мансийск': { oilwell: 3 },
+          'Ukraine:Крым': { shipyard: 2, port: 1, aa: 1 },
+        } },
       { id: 'CHN', name: 'Китай', color: '#d9503a', gov: 'communist', aggr: 0.3, econ: 'mixed', nukes: 10, tech: { inf: 4, arm: 4, art: 4, air: 5, navy: 5, econ: 4, ind: 6 },
         core: ['China'], cap: 'China:Пекин', army: { inf: 2000000, arm: 6000, art: 7000, air: 2500 }, navy: { dd: 50, cl: 45, ss: 60, cv: 3, tr: 50 } },
       { id: 'IND', name: 'Индия', color: '#e08a3a', gov: 'democracy', aggr: 0.15, nukes: 3, tech: 3, core: ['India'], cap: 'India:Дели',
@@ -1418,7 +1463,7 @@ const PERIODS = {
         army: { inf: 150000, arm: 600, art: 500, air: 800 }, navy: { dd: 40, cl: 6, ss: 22, cv: 2, tr: 3 } },
       { id: 'TUR', name: 'Турция', color: '#4f9c8a', gov: 'authoritarian', aggr: 0.2, tech: 3, core: ['Turkey'], cap: 'Turkey:Анкара',
         army: { inf: 360000, arm: 2300, art: 2800, air: 600 }, navy: { cl: 16, ss: 12, tr: 5 } },
-      { id: 'UKR', name: 'Украина', color: '#e8d24a', gov: 'democracy', aggr: 0.05, tech: { inf: 4, arm: 4, art: 5, air: 3, navy: 1, econ: 2, ind: 3 }, core: ['Ukraine'], cap: 'Ukraine:Киев',
+      { id: 'UKR', name: 'Украина', color: '#e8d24a', gov: 'democracy', aggr: 0.05, wealth: 1.3, tech: { inf: 4, arm: 4, art: 5, air: 3, navy: 1, econ: 2, ind: 3 }, core: ['Ukraine'], cap: 'Ukraine:Киев',
         // укреплённая линия фронта (с 2014–2023 годов)
         forts: { 'Ukraine:Харьков': 4, 'Ukraine:Краматорск': 5, 'Ukraine:Запорожье': 5, 'Ukraine:Херсон': 4, 'Ukraine:Днепр': 3, 'Ukraine:Сумы': 3, 'Ukraine:Чернигов': 3, 'Ukraine:Киев': 3, 'Ukraine:Николаев': 2 },
         army: { inf: 950000, arm: 3500, art: 6000, air: 450 }, navy: { tr: 2 } },
@@ -1735,7 +1780,15 @@ function hashColor(str) {
   return `hsl(${hue},${sat}%,${lig}%)`;
 }
 
+// крупные города и агломерации: доля населения страны (1 — обычная провинция)
+const CITY_W = {
+  'Russia:Москва': 7, 'Russia:Санкт-Петербург': 2.6, 'Russia:Краснодар': 2, 'Russia:Ростов-на-Дону': 1.5, 'Russia:Екатеринбург': 1.6,
+  'Russia:Казань': 1.4, 'Russia:Уфа': 1.4, 'Russia:Нижний Новгород': 1.2, 'Russia:Челябинск': 1.2, 'Russia:Самара': 1.1,
+  'Russia:Новосибирск': 1.1, 'Russia:Пермь': 0.9, 'Russia:Красноярск': 1, 'Russia:Волгоград': 0.9, 'Russia:Воронеж': 0.8,
+};
 function provWeight(p) {
+  const cw = CITY_W[p.country + ':' + p.city];
+  if (cw) return cw;
   let w = p.capital ? 3 : 1;
   if (Math.abs(p.c[1]) > 58) w *= 0.25;
   if (p.area > 60) w *= 0.45;
@@ -1929,6 +1982,13 @@ function initBuildings(n, d) {
     if (big && coastal[1] !== undefined) { set(coastal[1], 'shipyard', 1); set(coastal[1], 'port', 1); }
   }
   Object.entries(d.forts || {}).forEach(([spec, lvl]) => resolve(spec).forEach(id => { if (S.prov[id].o === n.id) set(id, 'fort', lvl); }));
+  // промышленные центры сценария
+  // '*' — во всех заметных городах страны (кроме пустынных и тундры)
+  if (d.blds && d.blds['*']) mine.forEach(id => { if (S.prov[id].core === n.id && !S.prov[id].colony && S.prov[id].pop >= 1.5) for (const k in d.blds['*']) set(id, k, d.blds['*'][k]); });
+  Object.entries(d.blds || {}).filter(([spec]) => spec !== '*').forEach(([spec, bs]) => resolve(spec).forEach(id => {
+    if (S.prov[id].o !== n.id) return;
+    for (const k in bs) if (BLD[k] && (!BLD[k].coastal || prov(id).sea.length)) set(id, k, bs[k]);
+  }));
 }
 
 function tiersFor(n, cat) {
@@ -1969,6 +2029,15 @@ function initForces(n, d) {
   }
   const units = {};
   ['inf', 'arm', 'art', 'air'].forEach(cat => Object.assign(units, splitByTiers(n, cat, army[cat] || 0)));
+  // гарнизоны военных округов (доля армии)
+  const gar = Object.entries(d.garrison || {}).flatMap(([spec, sh]) => resolve(spec).filter(id => S.prov[id].o === n.id).map(id => [id, sh]));
+  const garSum = gar.reduce((s, [, sh]) => s + sh, 0);
+  gar.forEach(([id, sh]) => {
+    const u = {};
+    for (const k in units) { const c = Math.round(units[k] * sh); if (c > 0) u[k] = c; }
+    if (Object.keys(u).length) createArmy(n.id, id, u);
+  });
+  if (garSum) for (const k in units) units[k] = Math.round(units[k] * Math.max(0, 1 - garSum));
   // размещение
   const front = mine.filter(id => prov(id).n.some(x => S.prov[x].o !== n.id) && !S.prov[id].colony && id !== n.capital);
   // приоритет: провинции, граничащие с крупными соседями
@@ -15508,6 +15577,342 @@ Object.assign(UI, {
   UI.winEconomy = function () {
     const h = eco0.call(this), c = economy(S.player).intel || 0;
     return c ? h.replace('<span>Итого</span>', `<span>🕵 Разведка («${INTEL_BUDGET[IN(S.player).b].name.toLowerCase()}»)</span><span class="bad">−${fmtMoney(c)}</span><span>Итого</span>`) : h;
+  };
+})();
+
+// высота верхней полосы (показатели могут переноситься на вторую строку) — для ленты новостей и боковой панели
+(function () {
+  const set = () => { const tb = document.querySelector('.topbar'); if (tb && tb.offsetHeight) document.documentElement.style.setProperty('--tb-h', tb.offsetHeight + 'px'); };
+  window.addEventListener('DOMContentLoaded', () => {
+    const tb = document.querySelector('.topbar');
+    if (tb && window.ResizeObserver) new ResizeObserver(set).observe(tb);
+    window.addEventListener('resize', set);
+    set();
+  });
+})();
+
+</script>
+<script>
+/* Мировые кризисы современного мира (эпоха 2025): каждые несколько месяцев где-то начинается кризис,
+   он развивается по стадиям и может закончиться войной или миром. Страны-участники, которыми управляют игроки,
+   получают выбор (окно события), от которого зависит развитие. Состояние — S.cr. */
+'use strict';
+
+const alive = id => !!(S.nations[id] && S.nations[id].alive);
+function CR() {
+  S.cr = S.cr || { act: [], done: [], news: [], next: S.turn + 2 };
+  return S.cr;
+}
+function crNews(icon, title, text, who) {
+  const c = CR();
+  c.news.unshift({ t: S.turn, d: dateStr(), icon, title, text });
+  if (c.news.length > 30) c.news.length = 30;
+  log(`📰 ${icon} ${title}: ${text}`, 'big', null);
+  if (typeof Sound !== 'undefined' && typeof UI !== 'undefined' && S.player && who && who.includes(S.player)) Sound.play('event');
+}
+const crTmp = (ids, k, v, t) => ids.filter(alive).forEach(id => addTmp(id, k, v, t, 'crisis'));
+const crRel = (a, list, v) => list.filter(alive).forEach(b => { if (alive(a) && a !== b) addRel(a, b, v); });
+const crWar = (a, b) => alive(a) && alive(b) && !atWar(a, b) && !allied(a, b) ? !declareWar(a, b) : false;
+const EUROPE = ['GER', 'FRA', 'ITA', 'POL', 'GBR'];
+const IMPORTERS = ['GER', 'JAP', 'KOR', 'IND', 'CHN', 'FRA', 'ITA', 'POL', 'TUR'];
+const PRODUCERS = ['SAU', 'IRN', 'RUS', 'CAN', 'BRA'];
+const aliveMinor = (...names) => names.map(n => 'M_' + n.replace(/[^A-Za-z]/g, '')).find(alive);
+
+// выбор игрока: событие с вариантами (рисует и обрабатывает существующая система событий: EV, evPick)
+function crAsk(c, nid, evId) {
+  if (!alive(nid) || !isHuman(nid)) return false;
+  const n = nat(nid);
+  S.pending.push({ id: uid(), to: nid, type: 'event', ev: evId, a: { c: c.id, g: Math.round(grossOf(nid)), rp: rpOf(n), o: c.d.o || null } });
+  return true;
+}
+const crOf = a => CR().act.find(x => x.id === a.c) || { d: {} };
+const esc1 = (a, v) => { const c = crOf(a); c.d.esc = (c.d.esc || 0) + v; };
+const crEv = (id, icon, title, text, opts) => { EV[id] = { id, icon, title, text, opts, cond: () => true }; };
+
+// ---------------------------------------------------------------- выборы для игроков
+crEv('cr_taiwan_usa', '🌊', 'Тайваньский пролив: блокада', () => 'Флот Китая перекрыл подходы к Тайваню. Союзники ждут нашего решения.', [
+  { t: 'Отправить авианосные группы', h: () => 'отношения с Китаем −20 · шанс войны ниже', fx: (n, a) => { addRel(n.id, 'CHN', -20); esc1(a, -1); } },
+  { t: 'Ввести санкции против Китая', h: () => 'доход Китая −6% на год · наш доход −2%', fx: n => { addTmp('CHN', 'income', -0.06, 12, 'crisis'); addTmp(n.id, 'income', -0.02, 12, 'crisis'); addRel(n.id, 'CHN', -15); } },
+  { t: 'Не вмешиваться', h: () => 'шанс вторжения выше', fx: (n, a) => esc1(a, 1) },
+]);
+crEv('cr_taiwan_chn', '🌊', 'Вопрос Тайваня', () => 'Генштаб докладывает: блокада острова готова. Решение за руководством страны.', [
+  { t: 'Готовить высадку', h: () => 'стабильность +4 · шанс войны выше', fx: (n, a) => { evStab(n, 4); esc1(a, 2); } },
+  { t: 'Давить экономически', h: () => 'доход Тайваня −30% на полгода', fx: (n, a) => { const t = crOf(a).d.o; if (alive(t)) addTmp(t, 'income', -0.3, 6, 'crisis'); } },
+  { t: 'Снять блокаду', h: () => 'отношения с США и Японией +10', fx: (n, a) => { crRel(n.id, ['USA', 'JAP'], 10); esc1(a, -3); } },
+]);
+crEv('cr_korea', '☢', 'Ядерное испытание КНДР', () => 'Пхеньян провёл подземное ядерное испытание. Нужен ответ.', [
+  { t: 'Усилить ПРО и армию', h: a => `${mon(a.g)} · оборона +10% на 8 ходов`, fx: (n, a) => { evGold(n, -a.g); addTmp(n.id, 'def', 0.1, 8, 'crisis'); } },
+  { t: 'Жёсткие санкции', h: () => 'доход КНДР −20% на год · шанс войны выше', fx: (n, a) => { addTmp('PRK', 'income', -0.2, 12, 'crisis'); esc1(a, 1); } },
+  { t: 'Переговоры', h: () => 'отношения с КНДР +10 · шанс войны ниже', fx: (n, a) => { addRel(n.id, 'PRK', 10); esc1(a, -2); } },
+]);
+crEv('cr_kashmir', '🏔', 'Кашмир: теракт и обстрелы', () => 'После теракта в Кашмире армии стоят друг против друга, общество требует ответа.', [
+  { t: 'Нанести ответный удар', h: () => 'стабильность +5 · шанс войны выше', fx: (n, a) => { evStab(n, 5); esc1(a, 2); } },
+  { t: 'Дипломатия и посредники', h: () => 'стабильность −3 · шанс войны ниже', fx: (n, a) => { evStab(n, -3); esc1(a, -2); } },
+]);
+crEv('cr_mideast', '🔥', 'Удары по ядерной программе Ирана', () => 'Регион на грани большой войны, цены на нефть взлетели.', [
+  { t: 'Развивать конфликт', h: () => 'шанс войны выше · стабильность +3', fx: (n, a) => { evStab(n, 3); esc1(a, 2); } },
+  { t: 'Перемирие через посредников', h: () => 'шанс войны ниже', fx: (n, a) => esc1(a, -2) },
+]);
+crEv('cr_pandemic', '🦠', 'Новая пандемия', () => 'Новый вирус распространяется по миру. Больницы переполнены.', [
+  { t: 'Строгий карантин', h: () => 'доход −8% на 4 хода · стабильность +3', fx: n => { addTmp(n.id, 'income', -0.08, 4, 'crisis'); evStab(n, 3); } },
+  { t: 'Массовая вакцинация', h: a => `${mon(a.g * 2)} · +${a.rp} очков науки`, fx: (n, a) => { evGold(n, -a.g * 2); evRp(n, a.rp); } },
+  { t: 'Без ограничений', h: () => 'стабильность −7 · призывники −5%', fx: n => { evStab(n, -7); evMp(n, -0.05); } },
+]);
+crEv('cr_ai', '🤖', 'Прорыв в искусственном интеллекте', a => `Страна «${a.o && S.nations[a.o] ? nat(a.o).name : '?'}» объявила о создании сверхмощного ИИ. Мир боится отстать.`, [
+  { t: 'Национальная программа ИИ', h: a => `${mon(a.g * 3)} · наука +15% на год`, fx: (n, a) => { evGold(n, -a.g * 3); addTmp(n.id, 'research', 0.15, 12, 'crisis'); } },
+  { t: 'Купить лицензии', h: a => `${mon(a.g)} · +${a.rp} очков науки`, fx: (n, a) => { evGold(n, -a.g); evRp(n, a.rp); } },
+  { t: 'Запретить опасный ИИ', h: () => 'стабильность +4', fx: n => evStab(n, 4) },
+]);
+crEv('cr_trade', '📦', 'Торговая война США и Китая', () => 'Пошлины растут, рынки лихорадит. Обе стороны требуют от нас выбрать сторону.', [
+  { t: 'Поддержать США', h: () => 'отношения с США +15, с Китаем −15', fx: n => { addRel(n.id, 'USA', 15); addRel(n.id, 'CHN', -15); } },
+  { t: 'Поддержать Китай', h: () => 'отношения с Китаем +15, с США −15', fx: n => { addRel(n.id, 'CHN', 15); addRel(n.id, 'USA', -15); } },
+  { t: 'Торговать с обоими', h: () => 'доход +3% на год · отношения с обоими −5', fx: n => { addTmp(n.id, 'income', 0.03, 12, 'crisis'); crRel(n.id, ['USA', 'CHN'], -5); } },
+]);
+crEv('cr_energy', '⚡', 'Энергетический кризис', () => 'Цены на газ и электричество выросли в разы, заводы останавливаются.', [
+  { t: 'Покупать СПГ за океаном', h: a => `${mon(a.g)} · отношения с США +10 · удар по экономике вдвое слабее`, fx: (n, a) => { evGold(n, -a.g); addRel(n.id, 'USA', 10); addTmp(n.id, 'income', 0.03, 8, 'crisis'); } },
+  { t: 'Своя энергетика', h: a => `${mon(a.g * 2)} · производство +5% на 2 года`, fx: (n, a) => { evGold(n, -a.g * 2); addTmp(n.id, 'prod', 0.05, 24, 'crisis'); } },
+  { t: 'Переждать', h: () => 'стабильность −5', fx: n => evStab(n, -5) },
+]);
+crEv('cr_cyber', '💻', 'Кибератака на страну', a => `Банки и энергосистема парализованы. Следы ведут к стране «${a.o && S.nations[a.o] ? nat(a.o).name : '?'}».`, [
+  { t: 'Ответная кибератака', h: () => 'их доход −8% на 3 хода · отношения −10', fx: (n, a) => { if (alive(a.o)) { addTmp(a.o, 'income', -0.08, 3, 'crisis'); addRel(n.id, a.o, -10); } } },
+  { t: 'Укрепить киберзащиту', h: a => `${mon(a.g)} · контрразведка +1 на 2 года`, fx: (n, a) => { evGold(n, -a.g); addTmp(n.id, 'counter', 1, 24, 'crisis'); } },
+  { t: 'Промолчать', h: () => 'без последствий', fx: () => {} },
+]);
+crEv('cr_arctic', '🧊', 'Гонка за Арктику', () => 'Льды тают, открываются новые месторождения и морские пути. Соседи по Арктике спешат застолбить участки.', [
+  { t: 'Ледоколы и базы', h: a => `${mon(a.g * 3)} · нефть +15% на 3 года`, fx: (n, a) => { evGold(n, -a.g * 3); addTmp(n.id, 'oil', 0.15, 36, 'crisis'); crRel(n.id, ['RUS', 'USA', 'CAN'], -5); } },
+  { t: 'Международный договор', h: () => 'отношения с арктическими странами +10', fx: n => crRel(n.id, ['RUS', 'USA', 'CAN'], 10) },
+  { t: 'Не участвовать', h: () => 'без последствий', fx: () => {} },
+]);
+crEv('cr_talks', '🕊', 'Мирные переговоры в Стамбуле', a => `Турция предлагает площадку для переговоров о прекращении огня со страной «${a.o && S.nations[a.o] ? nat(a.o).name : '?'}» по нынешней линии фронта.`, [
+  { t: 'Подписать перемирие', h: () => 'мир по линии фронта', fx: (n, a) => { if (alive(a.o) && atWar(n.id, a.o)) makePeace(n.id, a.o); } },
+  { t: 'Воевать дальше', h: () => 'стабильность −2', fx: n => evStab(n, -2) },
+]);
+crEv('cr_election', '🗳', 'Выборы в США', () => 'Страна выбирает президента. Курс на ближайшие 4 года зависит от итога.', [
+  { t: 'Курс «Америка прежде всего»', h: () => 'доход +5% на 2 года · отношения с союзниками −10', fx: n => { addTmp(n.id, 'income', 0.05, 24, 'crisis'); alliesOf(n.id).forEach(x => addRel(n.id, x, -10)); } },
+  { t: 'Курс на союзников', h: () => 'отношения с союзниками +10 · с Россией и Китаем −10', fx: n => { alliesOf(n.id).forEach(x => addRel(n.id, x, 10)); crRel(n.id, ['RUS', 'CHN'], -10); } },
+]);
+crEv('cr_migration', '🚶', 'Миграционный кризис', () => 'Сотни тысяч беженцев из зон конфликтов идут к нашим границам.', [
+  { t: 'Принять беженцев', h: () => 'призывники +5% · стабильность −4', fx: n => { evMp(n, 0.05); evStab(n, -4); } },
+  { t: 'Закрыть границы', h: a => `${mon(a.g)} · стабильность +2`, fx: (n, a) => { evGold(n, -a.g); evStab(n, 2); } },
+]);
+
+// ---------------------------------------------------------------- сами кризисы
+// stages: [ { after: ходов после прошлой стадии, run(c) } ]; run возвращает false — кризис закончился
+const CRISES = {
+  taiwan: { name: 'Тайваньский кризис', icon: '🌊', who: () => ['CHN', 'USA', 'JAP'],
+    cond: () => alive('CHN') && !!aliveMinor('Taiwan') && !atWar('CHN', aliveMinor('Taiwan')),
+    start: c => { c.d.o = aliveMinor('Taiwan'); crRel('CHN', ['USA', 'JAP'], -10); crNews('🌊', 'Учения вокруг Тайваня', 'НОАК проводит крупнейшие учения у острова. США и Япония выражают тревогу.', c.who); },
+    stages: [
+      { after: 3, run: c => { addTmp(c.d.o, 'income', -0.3, 6, 'crisis'); crNews('🌊', 'Блокада Тайваня', 'Флот Китая перекрыл подходы к острову. Мир затаил дыхание.', c.who); crAsk(c, 'USA', 'cr_taiwan_usa'); crAsk(c, 'CHN', 'cr_taiwan_chn'); } },
+      { after: 4, run: c => {
+        const p = 0.45 + 0.15 * (c.d.esc || 0);
+        if (isHuman('CHN') ? (c.d.esc || 0) >= 2 : Math.random() < p) {
+          if (crWar('CHN', c.d.o)) {
+            crNews('⚔', 'Вторжение на Тайвань', 'Китай начал высадку на остров.', c.who);
+            ['USA', 'JAP'].forEach(x => { if (alive(x) && !isHuman(x) && Math.random() < 0.4 + 0.1 * Math.max(0, -(c.d.esc || 0))) joinWar(x, 'CHN', c.d.o); });
+          }
+        } else { crNews('🕊', 'Тайваньский кризис позади', 'Блокада снята, флоты расходятся. Но напряжение остаётся.', c.who); }
+        return false;
+      } },
+    ] },
+  korea: { name: 'Корейский кризис', icon: '☢', who: () => ['PRK', 'KOR', 'JAP', 'USA'],
+    cond: () => alive('PRK') && alive('KOR') && !atWar('PRK', 'KOR'),
+    start: c => { nat('PRK').nukes = (nat('PRK').nukes || 0) + 2; crRel('PRK', ['KOR', 'JAP', 'USA'], -15); crNews('☢', 'Ядерное испытание КНДР', 'Пхеньян провёл новое испытание и пригрозил «огненным ответом».', c.who); ['KOR', 'JAP', 'USA'].forEach(x => crAsk(c, x, 'cr_korea')); },
+    stages: [{ after: 4, run: c => {
+      if (!isHuman('PRK') && Math.random() < 0.32 + 0.12 * (c.d.esc || 0)) { if (crWar('PRK', 'KOR')) crNews('⚔', 'Война в Корее', 'Войска КНДР пересекли демилитаризованную зону.', c.who); }
+      else { crRel('PRK', ['KOR'], 10); crNews('🤝', 'Переговоры в Пханмунджоме', 'Стороны договорились о «горячей линии». Кризис ослаб.', c.who); }
+      return false;
+    } }] },
+  mideast: { name: 'Израиль и Иран', icon: '🔥', who: () => ['ISR', 'IRN', 'USA', 'SAU'],
+    cond: () => alive('ISR') && alive('IRN') && !atWar('ISR', 'IRN'),
+    start: c => {
+      crRel('ISR', ['IRN'], -20); crTmp(PRODUCERS, 'income', 0.08, 8); crTmp(IMPORTERS, 'income', -0.04, 8);
+      crNews('🔥', 'Удары по ядерным объектам Ирана', 'Нефть подорожала на 40%: экспортёры богатеют, импортёры теряют.', c.who); crAsk(c, 'ISR', 'cr_mideast'); crAsk(c, 'IRN', 'cr_mideast');
+    },
+    stages: [{ after: 3, run: c => {
+      const esc = c.d.esc || 0;
+      const att = Math.random() < 0.5 ? 'ISR' : 'IRN';
+      if ((isHuman('ISR') || isHuman('IRN')) ? esc >= 2 : Math.random() < 0.5 + 0.15 * esc) { if (crWar(att, att === 'ISR' ? 'IRN' : 'ISR')) crNews('⚔', 'Война на Ближнем Востоке', 'Израиль и Иран в состоянии войны.', c.who); }
+      else crNews('🕊', 'Перемирие на Ближнем Востоке', 'При посредничестве Катара удары прекращены.', c.who);
+      return false;
+    } }] },
+  kashmir: { name: 'Кашмирский кризис', icon: '🏔', who: () => ['IND', 'PAK', 'CHN'],
+    cond: () => alive('IND') && alive('PAK') && !atWar('IND', 'PAK'),
+    start: c => { crRel('IND', ['PAK'], -20); crNews('🏔', 'Теракт в Кашмире', 'Индия обвиняет Пакистан, на границе перестрелки.', c.who); crAsk(c, 'IND', 'cr_kashmir'); crAsk(c, 'PAK', 'cr_kashmir'); },
+    stages: [{ after: 2, run: c => {
+      const esc = c.d.esc || 0;
+      if ((isHuman('IND') || isHuman('PAK')) ? esc >= 2 : Math.random() < 0.38 + 0.15 * esc) { if (crWar('IND', 'PAK')) crNews('⚔', 'Война Индии и Пакистана', 'Две ядерные державы воюют.', c.who); }
+      else crNews('🕊', 'Кашмир: прекращение огня', 'Военные договорились отвести войска.', c.who);
+      return false;
+    } }] },
+  essequibo: { name: 'Спор за Эссекибо', icon: '🌴', who: () => ['BRA', 'USA'],
+    cond: () => !!aliveMinor('Venezuela') && !!aliveMinor('Guyana'),
+    start: c => { crNews('🌴', 'Референдум в Венесуэле', 'Каракас объявил регион Эссекибо в Гайане своим.', c.who); },
+    stages: [{ after: 3, run: c => {
+      const v = aliveMinor('Venezuela'), g = aliveMinor('Guyana');
+      if (v && g && Math.random() < 0.5 && crWar(v, g)) crNews('⚔', 'Венесуэла вторглась в Гайану', 'Бразилия стягивает войска к границе.', c.who);
+      else crNews('🕊', 'Эссекибо: спор заморожен', 'Стороны согласились на арбитраж.', c.who);
+      return false;
+    } }] },
+  sahel: { name: 'Переворот в Сахеле', icon: '🪖', who: () => ['FRA', 'RUS', 'USA'],
+    cond: () => !!aliveMinor('Niger', 'Mali', 'Burkina Faso', 'Chad'),
+    start: c => {
+      const t = ['Niger', 'Mali', 'Burkina Faso', 'Chad'].map(x => aliveMinor(x)).filter(Boolean).sort(() => Math.random() - 0.5)[0];
+      const T = nat(t); T.gov = 'authoritarian'; T.stab = 35;
+      crRel(t, ['RUS'], 40); crRel(t, ['FRA'], -40); crRel(t, ['USA'], -20);
+      crNews('🪖', `Военный переворот: ${T.name}`, 'Военные захватили власть, изгнали французских военных и пригласили российских инструкторов.', c.who);
+      return false;
+    }, stages: [] },
+  pandemic: { name: 'Пандемия', icon: '🦠', who: () => Object.keys(S.nations),
+    cond: () => !CR().done.includes('pandemic'),
+    start: c => {
+      Object.values(S.nations).forEach(n => { if (n.alive) { addTmp(n.id, 'income', -0.06, 6, 'crisis'); n.stab = Math.max(0, n.stab - 3); } });
+      crNews('🦠', 'Пандемия', 'ВОЗ объявила пандемию нового вируса. Экономика мира падает.', null);
+      Object.keys(S.nations).forEach(x => crAsk(c, x, 'cr_pandemic'));
+      return false;
+    }, stages: [] },
+  ai: { name: 'Гонка ИИ', icon: '🤖', who: () => Object.keys(S.nations),
+    cond: () => !CR().done.includes('ai'),
+    start: c => {
+      const lead = Object.values(S.nations).filter(n => n.alive && n.major).sort((a, b) => Object.values(b.tech).reduce((s, v) => s + (+v || 0), 0) - Object.values(a.tech).reduce((s, v) => s + (+v || 0), 0))[0];
+      if (!lead) return false;
+      c.d.o = lead.id; addTmp(lead.id, 'research', 0.2, 12, 'crisis');
+      crNews('🤖', 'Прорыв в ИИ', `Страна «${lead.name}» создала сверхмощный искусственный интеллект: наука +20% на год.`, null);
+      Object.values(S.nations).forEach(n => { if (n.major && n.id !== lead.id) crAsk(c, n.id, 'cr_ai'); });
+      return false;
+    }, stages: [] },
+  trade: { name: 'Торговая война', icon: '📦', who: () => ['USA', 'CHN'],
+    cond: () => alive('USA') && alive('CHN') && !atWar('USA', 'CHN'),
+    start: c => {
+      crTmp(['USA', 'CHN'], 'income', -0.05, 12); addRel('USA', 'CHN', -20);
+      crNews('📦', 'Торговая война', 'США и Китай ввели пошлины по 100% друг против друга.', c.who);
+      Object.values(S.nations).forEach(n => { if (n.major && n.id !== 'USA' && n.id !== 'CHN') crAsk(c, n.id, 'cr_trade'); });
+      return false;
+    }, stages: [] },
+  energy: { name: 'Энергетический кризис', icon: '⚡', who: () => EUROPE,
+    cond: () => EUROPE.some(alive),
+    start: c => {
+      crTmp(EUROPE, 'income', -0.06, 8); crTmp(['RUS'], 'income', -0.03, 8);
+      crNews('⚡', 'Энергетический кризис в Европе', 'Газ подорожал втрое, промышленность Европы останавливается.', c.who);
+      EUROPE.forEach(x => crAsk(c, x, 'cr_energy'));
+      return false;
+    }, stages: [] },
+  cyber: { name: 'Кибератака', icon: '💻', who: () => [],
+    cond: () => true,
+    start: c => {
+      const pairs = [['USA', 'RUS'], ['USA', 'CHN'], ['UKR', 'RUS'], ['GBR', 'RUS'], ['KOR', 'PRK'], ['ISR', 'IRN'], ['GER', 'RUS'], ['JAP', 'CHN'], ['IND', 'PAK']].filter(([a, b]) => alive(a) && alive(b));
+      if (!pairs.length) return false;
+      const pr = pairs[Math.floor(Math.random() * pairs.length)];
+      const [v, o] = Math.random() < 0.5 ? pr : [pr[1], pr[0]];
+      c.d.o = o; c.who = [v];
+      addTmp(v, 'income', -0.1, 3, 'crisis'); addRel(v, o, -15);
+      crNews('💻', `Кибератака на страну «${nat(v).name}»`, `Банки и энергосеть парализованы. Подозревают хакеров страны «${nat(o).name}».`, [v]);
+      crAsk(c, v, 'cr_cyber');
+      return false;
+    }, stages: [] },
+  arctic: { name: 'Гонка за Арктику', icon: '🧊', who: () => ['RUS', 'USA', 'CAN'],
+    cond: () => ['RUS', 'USA', 'CAN'].some(alive) && !CR().done.includes('arctic'),
+    start: c => { crNews('🧊', 'Гонка за Арктику', 'Северный морской путь открыт круглый год: в Арктике делят нефть и газ.', c.who); ['RUS', 'USA', 'CAN'].forEach(x => crAsk(c, x, 'cr_arctic')); return false; }, stages: [] },
+  talks: { name: 'Переговоры о мире', icon: '🕊', who: () => ['RUS', 'UKR'],
+    cond: () => alive('RUS') && alive('UKR') && atWar('RUS', 'UKR') && S.turn - ((S.wars[pk('RUS', 'UKR')] || {}).start || 0) >= 8,
+    start: c => {
+      crNews('🕊', 'Переговоры в Стамбуле', 'Турция и ООН предлагают России и Украине прекращение огня по линии фронта.', c.who);
+      const hr = isHuman('RUS'), hu = isHuman('UKR');
+      if (hr) { c.d.o = 'UKR'; crAsk(c, 'RUS', 'cr_talks'); }
+      if (hu) { c.d.o = 'RUS'; crAsk(c, 'UKR', 'cr_talks'); }
+      if (!hr && !hu && Math.random() < 0.35) makePeace('RUS', 'UKR');
+      return false;
+    }, stages: [] },
+  election: { name: 'Выборы в США', icon: '🗳', who: () => ['USA'],
+    cond: () => alive('USA') && S.month === 10 && (S.year - 2024) % 4 === 0,
+    start: c => {
+      crNews('🗳', 'Выборы в США', 'Америка выбирает президента. От итога зависит политика союзников и противников.', c.who);
+      if (!crAsk(c, 'USA', 'cr_election')) { if (Math.random() < 0.5) { addTmp('USA', 'income', 0.05, 24, 'crisis'); alliesOf('USA').forEach(x => addRel('USA', x, -10)); } else { alliesOf('USA').forEach(x => addRel('USA', x, 10)); crRel('USA', ['RUS', 'CHN'], -10); } }
+      return false;
+    }, stages: [] },
+  migration: { name: 'Миграционный кризис', icon: '🚶', who: () => EUROPE,
+    cond: () => Object.keys(S.wars).length > 0,
+    start: c => { crTmp(EUROPE, 'income', -0.02, 4); crNews('🚶', 'Миграционный кризис', 'Из зон войн в Европу идут беженцы.', c.who); EUROPE.forEach(x => crAsk(c, x, 'cr_migration')); return false; }, stages: [] },
+  kosovo: { name: 'Кризис в Косово', icon: '🏔', who: () => [],
+    cond: () => !!aliveMinor('Serbia') && !!aliveMinor('Kosovo'),
+    start: c => { crNews('🏔', 'Обострение в Косово', 'Сербия подтягивает войска к границе.', null); },
+    stages: [{ after: 2, run: () => {
+      const s = aliveMinor('Serbia'), k = aliveMinor('Kosovo');
+      if (s && k && Math.random() < 0.35 && crWar(s, k)) crNews('⚔', 'Сербия против Косова', 'Начались боевые действия.', null);
+      else crNews('🕊', 'Косово: напряжение спало', 'Миротворцы КФОР развели стороны.', null);
+      return false;
+    } }] },
+};
+
+// ---------------------------------------------------------------- ход
+function crisisTick() {
+  if (S.period !== 2025) return;
+  const C = CR();
+  // идущие кризисы: следующая стадия
+  C.act = C.act.filter(c => {
+    const K = CRISES[c.k];
+    if (!K) return false;
+    const st = K.stages[c.st];
+    if (!st) { C.done.push(c.k); return false; }
+    if (S.turn < c.at + st.after) return true;
+    const r = st.run(c);
+    c.st++; c.at = S.turn;
+    if (r === false || c.st >= K.stages.length) { C.done.push(c.k); return false; }
+    return true;
+  });
+  // выборы в США — строго по календарю (ноябрь каждого 4-го года)
+  if (CRISES.election.cond() && C.elect !== S.year) {
+    C.elect = S.year;
+    CRISES.election.start({ id: uid(), k: 'election', st: 0, at: S.turn, d: {}, who: ['USA'] });
+  }
+  // новый кризис каждые 3–5 ходов (не больше трёх сразу)
+  if (S.turn < C.next || C.act.length >= 3) return;
+  const recent = C.done.slice(-6);
+  const pool = Object.keys(CRISES).filter(k => !C.act.some(c => c.k === k) && !recent.includes(k) && CRISES[k].cond());
+  const k = pool.filter(x => x !== 'election').sort(() => Math.random() - 0.5)[0];
+  C.next = S.turn + 3 + Math.floor(Math.random() * 3);
+  if (!k) return;
+  const K = CRISES[k];
+  const c = { id: uid(), k, st: 0, at: S.turn, d: { esc: Math.floor(Math.random() * 3) - 1 }, who: K.who() };
+  const r = K.start(c);
+  if (r === false || !K.stages.length) { C.done.push(k); return; }
+  C.act.push(c);
+}
+(function () {
+  const pre0 = features3Pre;
+  features3Pre = function () { pre0.apply(this, arguments); try { crisisTick(); } catch (e) { console.error('crisis', e); } };
+})();
+
+// дипломатия: горячие точки и мировые новости
+(function () {
+  const dip0 = UI.winDiplomacy;
+  UI.winDiplomacy = function () {
+    const h = dip0.call(this);
+    if (S.period !== 2025) return h;
+    const C = CR();
+    const act = C.act.map(c => `<span class="chip war">${CRISES[c.k].icon} ${esc(CRISES[c.k].name)}</span>`).join(' ');
+    const news = C.news.slice(0, 5).map(x => `<div class="cr-news"><span class="muted">${esc(x.d)}</span> ${x.icon} <b>${esc(x.title)}</b> — ${esc(x.text)}</div>`).join('');
+    const block = `<div class="sec cr-box"><h4>🔥 Горячие точки мира</h4>${act || '<span class="muted">Сейчас острых кризисов нет — но это ненадолго.</span>'}${news ? `<div style="margin-top:6px">${news}</div>` : ''}</div>`;
+    const i = h.indexOf('</h2>');
+    return i < 0 ? block + h : h.slice(0, i + 5) + block + h.slice(i + 5);
+  };
+})();
+
+// помощь союзников Украине: пока идёт война с Россией, Запад покрывает большую часть военных расходов
+(function () {
+  const AID = 150;
+  window.ukrAid = nid => (S && S.period === 2025 && nid === 'UKR' && S.nations.UKR && S.nations.UKR.alive && S.nations.RUS && atWar('UKR', 'RUS') ? AID : 0);
+  const ec0 = economyCalc;
+  economyCalc = function (nid) {
+    const e = ec0.apply(this, arguments);
+    const a = ukrAid(nid);
+    if (a) { e.aid = a; e.net += a; }
+    return e;
+  };
+  const eco0 = UI.winEconomy;
+  UI.winEconomy = function () {
+    const h = eco0.call(this), a = economy(S.player).aid || 0;
+    return a ? h.replace('<span>Итого</span>', `<span>🤝 Помощь союзников (США, ЕС)</span><span class="good">+${fmtMoney(a)}</span><span>Итого</span>`) : h;
   };
 })();
 
